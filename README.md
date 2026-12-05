@@ -31,10 +31,12 @@ dotnet add package WizardControls.WinForms
 | `ShapeEditorDialog` | `WizardControl.Controls` | Live copy of an `ImageBox` opened from the designer's **Edit Shape…** verb. |
 | `ColorArtGenerator`, `ImageFilters` | `WizardControl.Services` | The generators behind the colour art and the filter stack. |
 
-Only `ImageBox` and `WizardControlsHost` appear in the Visual Studio toolbox. The
-editor panels (`ColorsEditor`, `ImageBoxImageEditor`, `ImageBoxEditorHost`) and
-`TechTrackBar` are marked `[ToolboxItem(false)]`: `WizardControlsHost` builds them
-itself, so dropping that one control gives you the surface and every editor at once.
+`WizardControlsHost` is the only control in the Visual Studio toolbox. `ImageBox`,
+the editor panels (`ColorsEditor`, `ImageBoxImageEditor`, `ImageBoxEditorHost`),
+`TechTrackBar` and `ImageBoxDesignForm` are marked `[ToolboxItem(false)]`:
+`WizardControlsHost` builds them itself, so dropping that one control gives you
+the surface and every editor at once. Create `ImageBox` in code when you want it
+alone.
 
 ## Quick start
 

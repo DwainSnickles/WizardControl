@@ -15,6 +15,11 @@ namespace WizardControl.Controls
     /// design handles. One source image is clipped to the whole L rather than split into two arms,
     /// so it runs unbroken through the intersection and stops at every rounded corner.
     /// </summary>
+    /// <remarks>
+    /// Hidden from the toolbox: <see cref="WizardControlsHost"/> is the single entry to drop,
+    /// and it already contains this surface. Create one in code when you want it on its own.
+    /// </remarks>
+    [ToolboxItem(false)]
     [DefaultEvent(nameof(GeometryChanged))]
     [DefaultProperty(nameof(TopHeight))]
     [Designer(typeof(ImageBoxDesigner))]
