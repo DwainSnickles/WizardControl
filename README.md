@@ -7,6 +7,12 @@ source-image filters.
 
 Targets `net10.0-windows` (Windows Forms).
 
+![The gallery host: an ImageBox surface with lettered handles, the Surface editor with colour mix and filter sliders, and a property grid over the same control](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-host.png)
+
+![ImageBox on its own: an L-shaped surface filled with generated colour art, outlined by a thin border with handles A to H](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-imagebox.png)
+
+Both pictures are rendered straight from the controls by `DrawToBitmap` — no mockups.
+
 ## Install
 
 ```
