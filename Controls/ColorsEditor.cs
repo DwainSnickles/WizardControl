@@ -9,12 +9,16 @@ namespace WizardControl.Controls
 {
 
     /// <summary>
-    /// Editor panel for an <see cref="ImageBox"/>'s generated image. Drop it
-    /// on a form like any other control and set <see cref="TargetImageBox"/>
-    /// (or leave it empty and it binds to the first ImageBox it finds under
-    /// the same host). Everything it edits is a design-time property on the
-    /// control, so values set here serialize back through the PropertyGrid.
+    /// Editor panel for an <see cref="ImageBox"/>'s generated image. Everything
+    /// it edits is a design-time property on the control, so values set here
+    /// serialize back through the PropertyGrid.
     /// </summary>
+    /// <remarks>
+    /// One panel of the <see cref="ImageBoxEditorHost"/> stack, so it is hidden
+    /// from the toolbox: drop a <see cref="WizardControlsHost"/> and this panel
+    /// arrives with it, or create one in code and set <see cref="TargetImageBox"/>.
+    /// </remarks>
+    [ToolboxItem(false)]
     public class ColorsEditor : UserControl
     {
         internal static readonly Color Back = Color.FromArgb(15, 23, 42);
@@ -749,6 +753,11 @@ namespace WizardControl.Controls
     /// form. The picture itself is never modified: the control paints a
     /// filtered copy, so moving a slider back to 0 restores the original.
     /// </summary>
+    /// <remarks>
+    /// One panel of the <see cref="ImageBoxEditorHost"/> stack, so it is hidden
+    /// from the toolbox and arrives with a <see cref="WizardControlsHost"/>.
+    /// </remarks>
+    [ToolboxItem(false)]
     public class ImageBoxImageEditor : UserControl
     {
         private ImageBox? _box;
@@ -761,7 +770,7 @@ namespace WizardControl.Controls
         private readonly TechTrackBar _sharpen = new();
         private readonly TechTrackBar _blur = new();
 
-        /// <summary>Parameterless constructor so the panel can be dropped on a form.</summary>
+        /// <summary>Parameterless constructor used by <see cref="ImageBoxEditorHost"/>.</summary>
         public ImageBoxImageEditor()
         {
             SetStyle(
@@ -1110,11 +1119,13 @@ namespace WizardControl.Controls
     /// Color, and the loaded-picture panel (<see cref="ImageBoxImageEditor"/>)
     /// for Image.
     ///
-    /// It is an ordinary <see cref="UserControl"/>, so it can be dropped on a
-    /// form and is visible in the Visual Studio designer. The radios and
+    /// It is an ordinary <see cref="UserControl"/>, but it is hidden from the
+    /// toolbox: <see cref="WizardControlsHost"/> is the control to drop, and it
+    /// creates this stack and both of its panels itself. The radios and
     /// <see cref="ImageBox.Content"/> track each other in both directions, so
     /// loading a picture anywhere flips them to Image by itself.
     /// </summary>
+    [ToolboxItem(false)]
     public class ImageBoxEditorHost : UserControl
     {
         private readonly ColorsEditor _colorEditor = new();
@@ -1130,7 +1141,7 @@ namespace WizardControl.Controls
         private ImageBox? _box;
         private bool _syncing;
 
-        /// <summary>Parameterless constructor so the stack can be dropped on a form.</summary>
+        /// <summary>Parameterless constructor used by <see cref="WizardControlsHost"/>.</summary>
         public ImageBoxEditorHost()
         {
             SetStyle(

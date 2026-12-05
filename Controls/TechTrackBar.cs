@@ -11,6 +11,9 @@ namespace WizardControl.Controls
     /// Drag anywhere on the control to change <see cref="Value"/>.
     /// </summary>
     [DefaultEvent(nameof(ValueChanged))]
+
+    // A building block of the editor panels, not something to drop on a form.
+    [ToolboxItem(false)]
     public class TechTrackBar : Control
     {
         private const int TrackHeight = 8;
