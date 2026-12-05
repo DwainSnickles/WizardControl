@@ -7,7 +7,7 @@ source-image filters.
 
 Targets `net10.0-windows` (Windows Forms).
 
-![The gallery host: an ImageBox surface with lettered handles, the Surface editor with colour mix and filter sliders, and a property grid over the same control](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-host.png)
+![The gallery host in the designer: an ImageBox surface with lettered handles, the Surface editor with colour mix and filter sliders, and a property grid over the same control. At run time the editors hide and only the surface is left.](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-host.png)
 
 ![ImageBox on its own: an L-shaped surface filled with generated colour art, outlined by a thin border with handles A to H](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-imagebox.png)
 
@@ -24,7 +24,7 @@ dotnet add package WizardControls.WinForms
 | Type | Namespace | What it does |
 | --- | --- | --- |
 | `ImageBox` | `WizardControl.Controls` | L-shaped image surface. Geometry (`TopHeight`, `SideWidth`, the four corner radii) is editable by dragging handles A–H, or in the `PropertyGrid`. Paints either a source image or generated colour art. |
-| `WizardControlsHost` | `WizardControl.Controls` | Drop-in gallery: the `ImageBox` with its handles, the Surface editor, and a `PropertyGrid` for every design-time property, laid out in code. |
+| `WizardControlsHost` | `WizardControl.Controls` | Drop-in gallery: the `ImageBox` with its handles, plus the Surface editor and a `PropertyGrid` in the designer. At run time the editors hide and only the L surface remains. |
 | `ColorsEditor` | `WizardControl.Controls` | Panel for the generated colour art: palette, weights, seed, brightness/contrast/saturation/sharpness and zoom/pan. |
 | `ImageBoxDesignForm` | `WizardControl` | The built-in design surface for `ImageBox`. Show it yourself to get the same view. |
 | `TechTrackBar` | `WizardControl.Controls` | Small dark slider with a cyan-to-indigo fill. |
@@ -41,7 +41,9 @@ alone.
 ## Quick start
 
 Drop `WizardControlsHost` on a form (it builds its own layout), then reach the
-surface through `Surface`:
+surface through `Surface`. The designer shows the surface with its editors so
+you can set the control up in place; when the app runs the editor columns are
+hidden and only the L design is left:
 
 ```csharp
 using WizardControl.Controls;
