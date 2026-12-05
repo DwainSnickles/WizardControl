@@ -1,5 +1,9 @@
 # Wizard Controls for WinForms
 
+[![NuGet](https://img.shields.io/nuget/v/WizardControls.WinForms.svg)](https://www.nuget.org/packages/WizardControls.WinForms)
+[![NuGet downloads](https://img.shields.io/nuget/dt/WizardControls.WinForms.svg)](https://www.nuget.org/packages/WizardControls.WinForms)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A dark-themed Windows Forms control pack. The centrepiece is `ImageBox`: a single
 L-shaped surface that clips one image across both arms, with lettered drag handles
 for every corner radius and arm length, plus editors for generated colour art and
