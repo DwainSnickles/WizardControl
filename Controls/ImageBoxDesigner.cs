@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
@@ -6,7 +7,7 @@ using System.Windows.Forms.Design;
 namespace WizardControl.Controls
 {
     /// <summary>
-    /// Design-time support for <see cref="ImageBox"/>. The control already paints
+    /// Design-time support for <see cref="ImageBoxSurface"/>. The control already paints
     /// its lettered handles on the design surface, but the Visual Studio design
     /// surface takes every mouse press for selecting and moving the component, so
     /// the handles can never be dragged there directly (that needs an adorner
@@ -21,7 +22,9 @@ namespace WizardControl.Controls
 
         protected override bool GetHitTest(Point point)
         {
-            if (Component is ImageBox box)
+            ImageBoxSurface? box = SurfaceOf(Component);
+
+            if (box is not null)
             {
                 Point clientPoint = box.PointToClient(point);
 
@@ -31,6 +34,19 @@ namespace WizardControl.Controls
 
             return base.GetHitTest(point);
         }
+
+        /// <summary>
+        /// The surface a designer hit-test or verb acts on: the child surface
+        /// when the dropped component is the gallery <see cref="ImageBox"/>, or
+        /// the component itself when it is a bare surface.
+        /// </summary>
+        private static ImageBoxSurface? SurfaceOf(IComponent? component) =>
+            component switch
+            {
+                ImageBox gallery => gallery.Surface,
+                ImageBoxSurface surface => surface,
+                _ => null
+            };
 
         public override DesignerVerbCollection Verbs
         {
@@ -47,7 +63,7 @@ namespace WizardControl.Controls
 
         private void OnEditShape(object? sender, EventArgs e)
         {
-            if (Component is not ImageBox box)
+            if (SurfaceOf(Component) is not { } box)
                 return;
 
             using var editor = new ShapeEditorDialog(box);

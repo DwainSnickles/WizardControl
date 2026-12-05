@@ -9,7 +9,7 @@ namespace WizardControl.Controls
 {
 
     /// <summary>
-    /// Editor panel for an <see cref="ImageBox"/>'s generated image. Everything
+    /// Editor panel for an <see cref="ImageBoxSurface"/>'s generated image. Everything
     /// it edits is a design-time property on the control, so values set here
     /// serialize back through the PropertyGrid.
     /// </summary>
@@ -41,7 +41,7 @@ namespace WizardControl.Controls
         private const int FilterBlockHeight = SectionHeight + 3 * EditorRowHeight;
         private const int ViewBlockHeight = SectionHeight + EditorRowHeight;
 
-        private ImageBox? _box;
+        private ImageBoxSurface? _box;
         private bool _syncing;
 
         private readonly ComboBox _modeBox = new();
@@ -87,20 +87,20 @@ namespace WizardControl.Controls
             UpdateImageVerbs();
         }
 
-        public ColorsEditor(ImageBox box) : this()
+        public ColorsEditor(ImageBoxSurface box) : this()
         {
             TargetImageBox = box;
         }
 
         /// <summary>
-        /// The ImageBox this panel edits. When left null the panel binds to
-        /// the first ImageBox found under its parent (or the host form).
+        /// The ImageBoxSurface this panel edits. When left null the panel binds to
+        /// the first ImageBoxSurface found under its parent (or the host form).
         /// </summary>
         [Category("ImageBox")]
         [Description("The ImageBox this editor controls.")]
         [DesignerSerializationVisibility(
             DesignerSerializationVisibility.Visible)]
-        public ImageBox? TargetImageBox
+        public ImageBoxSurface? TargetImageBox
         {
             get => _box;
             set
@@ -122,11 +122,11 @@ namespace WizardControl.Controls
             SyncFromBox();
         }
 
-        private ImageBox? FindSiblingImageBox()
+        private ImageBoxSurface? FindSiblingImageBox()
         {
             for (Control? p = Parent; p != null; p = p.Parent)
             {
-                ImageBox? found = FindImageBox(p);
+                ImageBoxSurface? found = FindImageBox(p);
                 if (found != null)
                     return found;
             }
@@ -134,14 +134,14 @@ namespace WizardControl.Controls
             return null;
         }
 
-        private static ImageBox? FindImageBox(Control root)
+        private static ImageBoxSurface? FindImageBox(Control root)
         {
             foreach (Control c in root.Controls)
             {
-                if (c is ImageBox box)
+                if (c is ImageBoxSurface box)
                     return box;
 
-                ImageBox? nested = FindImageBox(c);
+                ImageBoxSurface? nested = FindImageBox(c);
                 if (nested != null)
                     return nested;
             }
@@ -451,7 +451,7 @@ namespace WizardControl.Controls
         }
 
         /// <summary>Runs a property write against the bound box, if any.</summary>
-        private void Apply(Action<ImageBox> write)
+        private void Apply(Action<ImageBoxSurface> write)
         {
             if (_syncing)
                 return;
@@ -629,7 +629,7 @@ namespace WizardControl.Controls
 
         private void SyncFromBox()
         {
-            ImageBox? box = _box;
+            ImageBoxSurface? box = _box;
             UpdateImageVerbs();
 
             if (box is null)
@@ -742,13 +742,13 @@ namespace WizardControl.Controls
 
 
     /// <summary>
-    /// Editor panel for the photograph loaded into an <see cref="ImageBox"/> —
+    /// Editor panel for the photograph loaded into an <see cref="ImageBoxSurface"/> —
     /// the "Image" mode of the Surface editor, as opposed to the generated
     /// colour panel (<see cref="ColorsEditor"/>). It only touches the source
     /// picture; the generated art keeps its own settings.
     ///
     /// Everything it writes is a design-time property on the control
-    /// (<see cref="ImageBox.ImageBrightness"/> … <see cref="ImageBox.ImageBlur"/>),
+    /// (<see cref="ImageBoxSurface.ImageBrightness"/> … <see cref="ImageBoxSurface.ImageBlur"/>),
     /// so the same values show up in the PropertyGrid and serialize with the
     /// form. The picture itself is never modified: the control paints a
     /// filtered copy, so moving a slider back to 0 restores the original.
@@ -760,7 +760,7 @@ namespace WizardControl.Controls
     [ToolboxItem(false)]
     public class ImageBoxImageEditor : UserControl
     {
-        private ImageBox? _box;
+        private ImageBoxSurface? _box;
         private bool _syncing;
 
         private readonly Label _status = new();
@@ -787,16 +787,16 @@ namespace WizardControl.Controls
             BuildLayout();
         }
 
-        public ImageBoxImageEditor(ImageBox box) : this()
+        public ImageBoxImageEditor(ImageBoxSurface box) : this()
         {
             TargetImageBox = box;
         }
 
-        /// <summary>The ImageBox whose source picture this panel edits.</summary>
+        /// <summary>The ImageBoxSurface whose source picture this panel edits.</summary>
         [Category("ImageBox")]
         [Description("The ImageBox whose source image this panel edits.")]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
-        public ImageBox? TargetImageBox
+        public ImageBoxSurface? TargetImageBox
         {
             get => _box;
             set
@@ -980,7 +980,7 @@ namespace WizardControl.Controls
         // ACTIONS
         // =========================================================
 
-        private void Apply(Action<ImageBox> write)
+        private void Apply(Action<ImageBoxSurface> write)
         {
             if (_syncing)
                 return;
@@ -1047,7 +1047,7 @@ namespace WizardControl.Controls
 
         private void SyncFromBox()
         {
-            ImageBox? box = _box;
+            ImageBoxSurface? box = _box;
             if (box is null)
                 return;
 
@@ -1113,7 +1113,7 @@ namespace WizardControl.Controls
 
 
     /// <summary>
-    /// The editor stack for an <see cref="ImageBox"/>: a Surface group box with
+    /// The editor stack for an <see cref="ImageBoxSurface"/>: a Surface group box with
     /// None / Color / Image radios above the editor that matches — nothing for
     /// None, the generated-colour panel (<see cref="ColorsEditor"/>) for
     /// Color, and the loaded-picture panel (<see cref="ImageBoxImageEditor"/>)
@@ -1122,7 +1122,7 @@ namespace WizardControl.Controls
     /// It is an ordinary <see cref="UserControl"/>, but it is hidden from the
     /// toolbox: <see cref="WizardControlsHost"/> is the control to drop, and it
     /// creates this stack and both of its panels itself. The radios and
-    /// <see cref="ImageBox.Content"/> track each other in both directions, so
+    /// <see cref="ImageBoxSurface.Content"/> track each other in both directions, so
     /// loading a picture anywhere flips them to Image by itself.
     /// </summary>
     [ToolboxItem(false)]
@@ -1138,7 +1138,7 @@ namespace WizardControl.Controls
         private readonly RadioButton _modeColor = new();
         private readonly RadioButton _modeImage = new();
 
-        private ImageBox? _box;
+        private ImageBoxSurface? _box;
         private bool _syncing;
 
         /// <summary>Parameterless constructor used by <see cref="WizardControlsHost"/>.</summary>
@@ -1159,7 +1159,7 @@ namespace WizardControl.Controls
             SyncModes();
         }
 
-        public ImageBoxEditorHost(ImageBox box) : this()
+        public ImageBoxEditorHost(ImageBoxSurface box) : this()
         {
             TargetImageBox = box;
         }
@@ -1173,11 +1173,11 @@ namespace WizardControl.Controls
         /// <summary>The loaded-picture panel.</summary>
         internal ImageBoxImageEditor ImageEditor => _imageEditor;
 
-        /// <summary>The ImageBox these editors control.</summary>
+        /// <summary>The ImageBoxSurface these editors control.</summary>
         [Category("ImageBox")]
         [Description("The ImageBox these editors control.")]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
-        public ImageBox? TargetImageBox
+        public ImageBoxSurface? TargetImageBox
         {
             get => _box;
             set

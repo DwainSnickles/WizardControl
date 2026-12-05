@@ -8,7 +8,7 @@ namespace WizardControl.Services
     /// <summary>
     /// Per-pixel and spatial image filters applied to generated artwork.
     /// All ranges are the friendly -100..100 / 0..100 slider values used by the
-    /// ImageBox editor; 0 means "no change".
+    /// ImageBoxSurface editor; 0 means "no change".
     /// </summary>
     public static class ImageFilters
     {

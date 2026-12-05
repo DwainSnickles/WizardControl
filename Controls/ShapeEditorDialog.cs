@@ -15,11 +15,11 @@ namespace WizardControl.Controls
     /// </summary>
     internal sealed class ShapeEditorDialog : Form
     {
-        private readonly ImageBox _source;
-        private readonly ImageBox _preview = new();
+        private readonly ImageBoxSurface _source;
+        private readonly ImageBoxSurface _preview = new();
         private readonly Label _readout = new();
 
-        public ShapeEditorDialog(ImageBox source)
+        public ShapeEditorDialog(ImageBoxSurface source)
         {
             _source = source;
 
@@ -97,15 +97,15 @@ namespace WizardControl.Controls
         }
 
         /// <summary>Writes the edited shape back to the designed control.</summary>
-        public void ApplyTo(ImageBox target, IComponentChangeService? changes)
+        public void ApplyTo(ImageBoxSurface target, IComponentChangeService? changes)
         {
-            Set(target, changes, nameof(ImageBox.TopHeight), _preview.TopHeight);
-            Set(target, changes, nameof(ImageBox.SideWidth), _preview.SideWidth);
-            Set(target, changes, nameof(ImageBox.TopRightRadius), _preview.TopRightRadius);
-            Set(target, changes, nameof(ImageBox.TopSectionBottomRightRadius),
+            Set(target, changes, nameof(ImageBoxSurface.TopHeight), _preview.TopHeight);
+            Set(target, changes, nameof(ImageBoxSurface.SideWidth), _preview.SideWidth);
+            Set(target, changes, nameof(ImageBoxSurface.TopRightRadius), _preview.TopRightRadius);
+            Set(target, changes, nameof(ImageBoxSurface.TopSectionBottomRightRadius),
                 _preview.TopSectionBottomRightRadius);
-            Set(target, changes, nameof(ImageBox.BottomRightRadius), _preview.BottomRightRadius);
-            Set(target, changes, nameof(ImageBox.InsideRadius), _preview.InsideRadius);
+            Set(target, changes, nameof(ImageBoxSurface.BottomRightRadius), _preview.BottomRightRadius);
+            Set(target, changes, nameof(ImageBoxSurface.InsideRadius), _preview.InsideRadius);
         }
 
         /// <summary>
@@ -113,7 +113,7 @@ namespace WizardControl.Controls
         /// needs to record an undo step and mark the form modified.
         /// </summary>
         private static void Set(
-            ImageBox target,
+            ImageBoxSurface target,
             IComponentChangeService? changes,
             string name,
             int value)
@@ -128,7 +128,7 @@ namespace WizardControl.Controls
             changes?.OnComponentChanged(target, property, current, value);
         }
 
-        private void CopyFrom(ImageBox source)
+        private void CopyFrom(ImageBoxSurface source)
         {
             _preview.TopHeight = source.TopHeight;
             _preview.SideWidth = source.SideWidth;

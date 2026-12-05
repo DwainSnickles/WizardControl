@@ -11,9 +11,9 @@ source-image filters.
 
 Targets `net10.0-windows` (Windows Forms).
 
-![The gallery host in the designer: an ImageBox surface with lettered handles, the Surface editor with colour mix and filter sliders, and a property grid over the same control. At run time the editors hide and only the surface is left.](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-host.png)
+![ImageBox as it drops on a form: the L surface with lettered handles, the Surface editor with colour mix and filter sliders, and a property grid over the same control. At run time the editors hide and only the surface is left.](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-host.png)
 
-![ImageBox on its own: an L-shaped surface filled with generated colour art, outlined by a thin border with handles A to H](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-imagebox.png)
+![The surface on its own: an L-shaped area filled with generated colour art, outlined by a thin border with handles A to H](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-imagebox.png)
 
 Both pictures are rendered straight from the controls by `DrawToBitmap` — no mockups.
 
@@ -27,39 +27,39 @@ dotnet add package WizardControls.WinForms
 
 | Type | Namespace | What it does |
 | --- | --- | --- |
-| `ImageBox` | `WizardControl.Controls` | L-shaped image surface. Geometry (`TopHeight`, `SideWidth`, the four corner radii) is editable by dragging handles A–H, or in the `PropertyGrid`. Paints either a source image or generated colour art. |
-| `WizardControlsHost` | `WizardControl.Controls` | Drop-in gallery: the `ImageBox` with its handles, plus the Surface editor and a `PropertyGrid` in the designer. At run time the editors hide and only the L surface remains. |
+| `ImageBox` | `WizardControl.Controls` | The control you drop. Builds the whole stack itself: the L surface with handles A–H, the Surface editor and a `PropertyGrid` in the designer, and just the L at run time. The gallery settings (`TopHeight`, `SideWidth`, the four corner radii, `Content`, the generated art and the picture filters) live on it and forward to `Surface`, so code talks to the control it dropped. |
+| `ImageBoxSurface` | `WizardControl.Controls` | The bare L surface: geometry, painting, the A–H drag handles. `ImageBox.Surface` is one of these; construct it directly when you want the surface with no editor around it. |
+| `WizardControlsHost` | `WizardControl.Controls` | Legacy alias for `ImageBox`, hidden from the toolbox. Kept so forms and code written against the old name still compile and behave the same. |
 | `ColorsEditor` | `WizardControl.Controls` | Panel for the generated colour art: palette, weights, seed, brightness/contrast/saturation/sharpness and zoom/pan. |
 | `ImageBoxDesignForm` | `WizardControl` | The built-in design surface for `ImageBox`. Show it yourself to get the same view. |
 | `TechTrackBar` | `WizardControl.Controls` | Small dark slider with a cyan-to-indigo fill. |
 | `ShapeEditorDialog` | `WizardControl.Controls` | Live copy of an `ImageBox` opened from the designer's **Edit Shape…** verb. |
 | `ColorArtGenerator`, `ImageFilters` | `WizardControl.Services` | The generators behind the colour art and the filter stack. |
 
-`WizardControlsHost` is the only control in the Visual Studio toolbox. `ImageBox`,
+`ImageBox` is the only control in the Visual Studio toolbox. `ImageBoxSurface`,
 the editor panels (`ColorsEditor`, `ImageBoxImageEditor`, `ImageBoxEditorHost`),
-`TechTrackBar` and `ImageBoxDesignForm` are marked `[ToolboxItem(false)]`:
-`WizardControlsHost` builds them itself, so dropping that one control gives you
-the surface and every editor at once. Create `ImageBox` in code when you want it
-alone.
+`TechTrackBar`, `ImageBoxDesignForm` and the `WizardControlsHost` alias are all
+marked `[ToolboxItem(false)]`: `ImageBox` builds them itself, so dropping that
+one control gives you the surface and every editor at once.
 
 ## Quick start
 
-Drop `WizardControlsHost` on a form (it builds its own layout), then reach the
-surface through `Surface`. The designer shows the surface with its editors so
-you can set the control up in place; when the app runs the editor columns are
-hidden and only the L design is left:
+Drop `ImageBox` on a form. The designer shows the surface with its editors so
+you can set the control up in place; when the app runs the editor columns hide
+themselves and only the L design is left:
 
 ```csharp
 using WizardControl.Controls;
 
-var host = new WizardControlsHost { Dock = DockStyle.Fill };
-Controls.Add(host);
+var box = new ImageBox { Dock = DockStyle.Fill };
+Controls.Add(box);
 
-host.Surface.Content = ImageBoxContent.SourceImage;
-host.Surface.LoadImage(@"C:\pictures\hero.jpg");
+box.Content = ImageBoxContent.SourceImage;
+box.LoadImage(@"C:\pictures\hero.jpg");
 ```
 
-Or use `ImageBox` on its own:
+The gallery properties are on the control itself, and they edit the surface
+underneath:
 
 ```csharp
 var box = new ImageBox
@@ -72,6 +72,12 @@ var box = new ImageBox
 };
 
 box.GeometryChanged += (_, _) => { /* handle new arm lengths / radii */ };
+```
+
+When you want the bare L with no editor around it, use the surface directly:
+
+```csharp
+var surface = new ImageBoxSurface { Dock = DockStyle.Fill, ShowHandles = true };
 ```
 
 ## Building

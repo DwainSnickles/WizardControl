@@ -7,7 +7,7 @@ using System.Windows.Forms;
 namespace WizardControl.Controls
 {
     /// <summary>
-    /// A dark, glowing horizontal slider styled for the ImageBox editor.
+    /// A dark, glowing horizontal slider styled for the ImageBoxSurface editor.
     /// Drag anywhere on the control to change <see cref="Value"/>.
     /// </summary>
     [DefaultEvent(nameof(ValueChanged))]

@@ -41,7 +41,7 @@ partial class ImageBoxDesignForm
         ClientSize = new Size(993, 720);
         Controls.Add(wizardControlsHost1);
         Name = "ImageBoxDesignForm";
-        Text = "ImageBox — Design Surface";
+        Text = "ImageBoxSurface — Design Surface";
         ResumeLayout(false);
     }
 

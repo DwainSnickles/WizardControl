@@ -1,7 +1,7 @@
 ﻿namespace WizardControl.Controls
 {
     /// <summary>
-    /// What an <see cref="ImageBox"/> paints, and therefore which editor the
+    /// What an <see cref="ImageBoxSurface"/> paints, and therefore which editor the
     /// Surface panel shows: nothing, procedurally generated colour art, or
     /// the loaded source picture.
     /// </summary>
