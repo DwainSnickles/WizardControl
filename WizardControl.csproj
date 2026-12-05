@@ -1,0 +1,88 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- This project is a class library: it is what ships as the NuGet package.
+       It used to be a WinExe whose Program.Main opened ImageBoxDesignForm as
+       a demo runner; the demo now lives in the sibling "Wizard Control Test"
+       app, and ImageBoxDesignForm is public so any app can show it. To run
+       the design surface from here again, set this back to WinExe. -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>WizardControl</RootNamespace>
+  </PropertyGroup>
+
+  <!-- NuGet packaging. The package ID is WizardControls.WinForms because the
+       plain "WizardControl" ID on nuget.org already belongs to another author
+       (oozcitak, v2.0.0). Bump <Version> for every push to nuget.org. -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>WizardControls.WinForms</PackageId>
+    <Version>1.0.0</Version>
+    <Title>Wizard Controls for WinForms</Title>
+    <Authors>Dwain Snickles</Authors>
+    <Description>Dark-themed Windows Forms control pack: the L-shaped ImageBox surface with lettered drag handles, generated colour art, source-image filters, and the gallery host plus editor panels that drive them.</Description>
+    <PackageTags>winforms;windows-forms;controls;imagebox;image;ui;net10.0-windows;dark</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/DwainSnickles/WizardControl</PackageProjectUrl>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/DwainSnickles/WizardControl.git</RepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <!-- WizardControlsHost builds its own layout in code now, so the old
+       designer pair is kept on disk for reference but out of the build: its
+       generated code referenced editor panels (imageBoxEditor1,
+       imageBoxImageEditor1) that no longer exist. -->
+  <ItemGroup>
+    <Compile Remove="Controls\WizardControlsHost.Designer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Remove="Controls\WizardControlsHost.resx" />
+  </ItemGroup>
+
+  <!-- The WinForms template's empty Form1 is not part of the library (the
+       demo entry point is Program.cs -> ImageBoxDesignForm). Keeping it on
+       disk but out of the build stops a stray "Form1" appearing in the
+       toolbox of anyone who installs the package. -->
+  <ItemGroup>
+    <Compile Remove="Form1.cs" />
+    <Compile Remove="Form1.Designer.cs" />
+    <EmbeddedResource Remove="Form1.resx" />
+  </ItemGroup>
+
+  <!-- Program.Main is app bootstrap only: it calls
+       ApplicationConfiguration.Initialize, which the WinForms SDK reports as
+       WFO0001 error in a library. Compile it only for an app build, so
+       switching OutputType back to WinExe restores `dotnet run` and the
+       ImageBoxDesignForm demo with no other edit. -->
+  <ItemGroup Condition="'$(OutputType)' != 'WinExe'">
+    <Compile Remove="Program.cs" />
+  </ItemGroup>
+
+  <!-- Design-time metadata. Visual Studio reads these to decide that this
+       partial class pair is a form and to open it in the WinForms designer
+       (a real design surface) instead of the code editor on double-click.
+       They must live in the project file: .csproj.user is imported before
+       the SDK creates its implicit Compile items, so an Update there never
+       matches and VS ignores it. -->
+  <ItemGroup>
+    <Compile Update="ImageBoxDesignForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="ImageBoxDesignForm.Designer.cs">
+      <DependentUpon>ImageBoxDesignForm.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+</Project>

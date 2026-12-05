@@ -1,0 +1,72 @@
+# Wizard Controls for WinForms
+
+A dark-themed Windows Forms control pack. The centrepiece is `ImageBox`: a single
+L-shaped surface that clips one image across both arms, with lettered drag handles
+for every corner radius and arm length, plus editors for generated colour art and
+source-image filters.
+
+Targets `net10.0-windows` (Windows Forms).
+
+## Install
+
+```
+dotnet add package WizardControls.WinForms
+```
+
+## What's in the box
+
+| Type | Namespace | What it does |
+| --- | --- | --- |
+| `ImageBox` | `WizardControl.Controls` | L-shaped image surface. Geometry (`TopHeight`, `SideWidth`, the four corner radii) is editable by dragging handles A–H, or in the `PropertyGrid`. Paints either a source image or generated colour art. |
+| `WizardControlsHost` | `WizardControl.Controls` | Drop-in gallery: the `ImageBox` with its handles, the Surface editor, and a `PropertyGrid` for every design-time property, laid out in code. |
+| `ColorsEditor` | `WizardControl.Controls` | Panel for the generated colour art: palette, weights, seed, brightness/contrast/saturation/sharpness and zoom/pan. |
+| `ImageBoxDesignForm` | `WizardControl` | The built-in design surface for `ImageBox`. Show it yourself to get the same view. |
+| `TechTrackBar` | `WizardControl.Controls` | Small dark slider with a cyan-to-indigo fill. |
+| `ShapeEditorDialog` | `WizardControl.Controls` | Live copy of an `ImageBox` opened from the designer's **Edit Shape…** verb. |
+| `ColorArtGenerator`, `ImageFilters` | `WizardControl.Services` | The generators behind the colour art and the filter stack. |
+
+## Quick start
+
+Drop `WizardControlsHost` on a form (it builds its own layout), then reach the
+surface through `Surface`:
+
+```csharp
+using WizardControl.Controls;
+
+var host = new WizardControlsHost { Dock = DockStyle.Fill };
+Controls.Add(host);
+
+host.Surface.Content = ImageBoxContent.SourceImage;
+host.Surface.LoadImage(@"C:\pictures\hero.jpg");
+```
+
+Or use `ImageBox` on its own:
+
+```csharp
+var box = new ImageBox
+{
+    Dock = DockStyle.Fill,
+    TopHeight = 140,
+    SideWidth = 180,
+    ShowHandles = true,
+    Content = ImageBoxContent.GeneratedColor
+};
+
+box.GeometryChanged += (_, _) => { /* handle new arm lengths / radii */ };
+```
+
+## Building
+
+```
+dotnet build WizardControl.slnx
+dotnet pack  WizardControl.csproj -c Release -o artifacts
+```
+
+This project is a class library, so `dotnet run` does not apply. The design
+surface demo runs from `../Wizard Control Test`, a local WinForms harness that
+is not part of this repository; to launch `ImageBoxDesignForm` from here
+instead, set `<OutputType>` back to `WinExe`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../Wizard Control Test/Wizard Control Test.csproj" Id="700ee7aa-b55b-4520-a475-40b26944300c" />
+  <Project Path="WizardControl.csproj" />
+</Solution>
