@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.ComponentModel.Design;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -16,13 +17,21 @@ namespace WizardControl.Controls
     /// so it runs unbroken through the intersection and stops at every rounded corner.
     /// </summary>
     /// <remarks>
-    /// Hidden from the toolbox: <see cref="WizardControlsHost"/> is the single entry to drop,
-    /// and it already contains this surface. Create one in code when you want it on its own.
+    /// In a designer every handle drag announces the properties it changes to
+    /// the host's <see cref="IComponentChangeService"/>, so the new shape — and
+    /// the control size the B and H handles set — is one undo step and is
+    /// written into the form instead of only being repainted.
+    /// <para>
+    /// Hidden from the toolbox: <see cref="ImageBox"/> and its
+    /// <see cref="WizardControlsHost"/> alias are this type under the names the
+    /// toolbox and both design views use. Construct it directly when you want
+    /// the bare control without those names.
+    /// </para>
     /// </remarks>
     [ToolboxItem(false)]
     [DefaultEvent(nameof(GeometryChanged))]
     [DefaultProperty(nameof(TopHeight))]
-    [Designer(typeof(ImageBoxDesigner))]
+    [Designer(typeof(ImageBoxDesigner), typeof(IRootDesigner))]
     public class ImageBoxSurface : UserControl
     {
         private const int HandleSize = 9;
@@ -45,6 +54,14 @@ namespace WizardControl.Controls
         private Point _lastMouse;
         private bool _updatingRegion;
         private bool _showHandles;
+
+        /// <summary>
+        /// The properties a drag announced to the designer's change service
+        /// when it started, with the values they had then. Closing the drag
+        /// reports the new values against the same descriptors, which is what
+        /// makes one undo step and one form update per drag.
+        /// </summary>
+        private readonly List<(PropertyDescriptor Property, object? OldValue)> _pendingChanges = new();
 
         /// <summary>
         /// Whether the two whole-control handles (B and H) are offered. The
@@ -258,7 +275,59 @@ namespace WizardControl.Controls
         }
 
         /// <summary>
-        /// Shows the labeled drag handles. They always appear on the design surface, so this only
+        /// Where badge A is drawn, as a nudge from its computed spot. Set these
+        /// in the Properties window to place the badges where they read best;
+        /// the hotspot and its drag move with the badge, and what the drag does
+        /// does not change.
+        /// </summary>
+        [Category("ImageBox")]
+        [Description("Nudge applied to badge A's drawn position and hit spot.")]
+        [DefaultValue(typeof(Point), "0, 0")]
+        public Point BadgeAOffset { get; set; }
+
+        /// <summary>Where badge B is drawn, as a nudge from its computed spot.</summary>
+        [Category("ImageBox")]
+        [Description("Nudge applied to badge B's drawn position and hit spot.")]
+        [DefaultValue(typeof(Point), "0, 0")]
+        public Point BadgeBOffset { get; set; }
+
+        /// <summary>Where badge C is drawn, as a nudge from its computed spot.</summary>
+        [Category("ImageBox")]
+        [Description("Nudge applied to badge C's drawn position and hit spot.")]
+        [DefaultValue(typeof(Point), "0, 0")]
+        public Point BadgeCOffset { get; set; }
+
+        /// <summary>Where badge D is drawn, as a nudge from its computed spot.</summary>
+        [Category("ImageBox")]
+        [Description("Nudge applied to badge D's drawn position and hit spot.")]
+        [DefaultValue(typeof(Point), "0, 0")]
+        public Point BadgeDOffset { get; set; }
+
+        /// <summary>Where badge E is drawn, as a nudge from its computed spot.</summary>
+        [Category("ImageBox")]
+        [Description("Nudge applied to badge E's drawn position and hit spot.")]
+        [DefaultValue(typeof(Point), "0, 0")]
+        public Point BadgeEOffset { get; set; }
+
+        /// <summary>Where badge F is drawn, as a nudge from its computed spot.</summary>
+        [Category("ImageBox")]
+        [Description("Nudge applied to badge F's drawn position and hit spot.")]
+        [DefaultValue(typeof(Point), "0, 0")]
+        public Point BadgeFOffset { get; set; }
+
+        /// <summary>Where badge G is drawn, as a nudge from its computed spot.</summary>
+        [Category("ImageBox")]
+        [Description("Nudge applied to badge G's drawn position and hit spot.")]
+        [DefaultValue(typeof(Point), "0, 0")]
+        public Point BadgeGOffset { get; set; }
+
+        /// <summary>Where badge H is drawn, as a nudge from its computed spot.</summary>
+        [Category("ImageBox")]
+        [Description("Nudge applied to badge H's drawn position and hit spot.")]
+        [DefaultValue(typeof(Point), "0, 0")]
+        public Point BadgeHOffset { get; set; }
+
+        /// <summary>Shows the labeled drag handles. They always appear on the design surface, so this only
         /// affects a running app. The drag hot spots and their cursors work either way.
         /// </summary>
         [Category("ImageBox")]
@@ -1241,13 +1310,14 @@ namespace WizardControl.Controls
                 // E — intersection adjustment, just inside the inside corner.
                 (DragHandle.Intersection, "E", new Point(sx - 6, ty + 2)),
 
-                // F — beside the side panel's right edge, in line with E and G.
-                (DragHandle.SideWidth, "F", new Point(sx - SideColumnInset, (ty + h) / 2)),
+                // F — centred vertically between E and the bottom row that G
+                // sits on, so the arm reads as three even rows.
+                (DragHandle.SideWidth, "F", new Point(sx - SideColumnInset, (ty + 2 + h - SideColumnInset) / 2)),
 
-                // G — lifted off the side panel's bottom edge, just left of the E/F column.
+                // G — on the arm's bottom edge, at the corner the L rounds.
                 (DragHandle.BottomRightRadius, "G", new Point(sx - (SideColumnInset + 6), h - SideColumnInset)),
 
-                // H — middle of the arm's bottom, lifted to the same row as G.
+                // H — on the same bottom row as G, centred in the arm.
                 (DragHandle.OverallHeight, "H", new Point(sx / 2, h - SideColumnInset))
             };
 
@@ -1264,6 +1334,20 @@ namespace WizardControl.Controls
                 }
 
                 points = shapeOnly.ToArray();
+            }
+
+            // The designer's offsets are applied last, so a badge can be lifted
+            // off an edge or moved onto the corner it rounds without changing
+            // what dragging it does.
+            for (int i = 0; i < points.Length; i++)
+            {
+                Point offset = BadgeOffset(points[i].Item1);
+
+                if (offset != Point.Empty)
+                {
+                    Point moved = points[i].Item3;
+                    points[i].Item3 = new Point(moved.X + offset.X, moved.Y + offset.Y);
+                }
             }
 
             // Last guard: keep every centre inside the painted L, whatever the panels were dragged to.
@@ -1317,6 +1401,20 @@ namespace WizardControl.Controls
             }
         }
 
+        /// <summary>The designer's nudge for one badge.</summary>
+        private Point BadgeOffset(DragHandle handle) => handle switch
+        {
+            DragHandle.TopRightRadius => BadgeAOffset,
+            DragHandle.OverallWidth => BadgeBOffset,
+            DragHandle.TopSectionBottomRightRadius => BadgeCOffset,
+            DragHandle.TopHeight => BadgeDOffset,
+            DragHandle.Intersection => BadgeEOffset,
+            DragHandle.SideWidth => BadgeFOffset,
+            DragHandle.BottomRightRadius => BadgeGOffset,
+            DragHandle.OverallHeight => BadgeHOffset,
+            _ => Point.Empty
+        };
+
         private DragHandle HitTest(Point location)
         {
             DragHandle found = DragHandle.None;
@@ -1341,6 +1439,47 @@ namespace WizardControl.Controls
         internal bool IsDesignHandleAt(Point location)
         {
             return BadgesVisible && HitTest(location) != DragHandle.None;
+        }
+
+        /// <summary>True while a handle drag is in progress.</summary>
+        internal bool IsDragging => _activeHandle != DragHandle.None;
+
+        /// <summary>Whether the badges are painted, which is always true in a designer.</summary>
+        internal bool ShowsBadges => BadgesVisible;
+
+        /// <summary>The client position of one badge, for a designer's glyphs.</summary>
+        internal Point BadgePoint(string label)
+        {
+            foreach ((DragHandle _, string text, Point position) in HandlePoints())
+            {
+                if (string.Equals(text, label, StringComparison.Ordinal))
+                {
+                    return position;
+                }
+            }
+
+            return Point.Empty;
+        }
+
+        /// <summary>The cursor one badge shows.</summary>
+        internal Cursor HandleCursor(string label) => CursorFor(HandleFor(label));
+
+        /// <summary>
+        /// Whether <paramref name="location"/> (this control's coordinates) is
+        /// inside the painted L. A designer has to keep that whole area live,
+        /// not just the badges: it stops forwarding mouse moves as soon as its
+        /// hit test says no, which is what cut a drag short as soon as the
+        /// pointer left the badge.
+        /// </summary>
+        internal bool ContainsShapePoint(Point location)
+        {
+            if (location.X < 0 || location.Y < 0 || location.X >= Width || location.Y >= Height)
+            {
+                return false;
+            }
+
+            using GraphicsPath path = BuildShapePath();
+            return path.IsVisible(location);
         }
 
         private static Cursor CursorFor(DragHandle handle) => handle switch
@@ -1373,46 +1512,265 @@ namespace WizardControl.Controls
                 return;
             }
 
-            _activeHandle = HitTest(e.Location);
-
-            if (_activeHandle == DragHandle.None)
+            if (TryBeginHandleDrag(e.Location))
             {
-                return;
+                Capture = true;
             }
-
-            _lastMouse = e.Location;
-            Capture = true;
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-
-            if (_activeHandle == DragHandle.None)
-            {
-                Cursor = CursorFor(HitTest(e.Location));
-                return;
-            }
-
-            // Keep the drag cursor while the button is down, even if the pointer leaves the badge.
-            Cursor = CursorFor(_activeHandle);
-
-            int dx = e.Location.X - _lastMouse.X;
-            int dy = e.Location.Y - _lastMouse.Y;
-
-            _lastMouse = e.Location;
-
-            Drag(_activeHandle, dx, dy);
+            ContinueHandleDrag(e.Location);
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
 
-            _activeHandle = DragHandle.None;
-            Capture = false;
+            EndHandleDrag();
             Cursor = CursorFor(HitTest(e.Location));
         }
+
+        // =========================================================
+        // DRAG API
+        //
+        // The mouse handlers above are one caller; the gallery that hosts
+        // this surface is another. A designer forwards a press that lands on
+        // a handle to the dropped control itself rather than to this child,
+        // so the gallery starts and runs the same drag from its own mouse
+        // events instead of losing the gesture.
+        // =========================================================
+
+        /// <summary>
+        /// Grabs the handle under <paramref name="location"/> (this control's
+        /// coordinates) and returns true when there was one to grab. In a
+        /// designer the properties the handle is about to change are announced
+        /// to the change service here, so the drag is one undo step and its
+        /// result is serialised with the form.
+        /// </summary>
+        internal bool TryBeginHandleDrag(Point location) => BeginHandleDrag(HitTest(location), location);
+
+        /// <summary>
+        /// Grabs one named badge, for a designer glyph that already knows which
+        /// handle the press belongs to.
+        /// </summary>
+        internal bool TryBeginHandleDrag(string label, Point location) =>
+            BeginHandleDrag(HandleFor(label), location);
+
+        private static DragHandle HandleFor(string label) => label switch
+        {
+            "A" => DragHandle.TopRightRadius,
+            "B" => DragHandle.OverallWidth,
+            "C" => DragHandle.TopSectionBottomRightRadius,
+            "D" => DragHandle.TopHeight,
+            "E" => DragHandle.Intersection,
+            "F" => DragHandle.SideWidth,
+            "G" => DragHandle.BottomRightRadius,
+            "H" => DragHandle.OverallHeight,
+            _ => DragHandle.None
+        };
+
+        private bool BeginHandleDrag(DragHandle handle, Point location)
+        {
+            if (handle == DragHandle.None || !BeginChangeNotification(handle))
+            {
+                _activeHandle = DragHandle.None;
+                return false;
+            }
+
+            _activeHandle = handle;
+            _lastMouse = location;
+
+            // The drag cursor belongs to the gesture, not only to a move: a
+            // press that arrives before any mouse-move still shows it.
+            Cursor = CursorFor(handle);
+            return true;
+        }
+
+        /// <summary>
+        /// Moves one lettered handle by <paramref name="delta"/> in the
+        /// direction a drag of it would — what the designer's per-handle verbs
+        /// call. It opens and closes the same change a drag does, so the step
+        /// is undoable and serialized with the form.
+        /// </summary>
+        internal void NudgeHandle(string label, int delta)
+        {
+            (DragHandle handle, int dx, int dy) = label switch
+            {
+                "A" => (DragHandle.TopRightRadius, -delta, delta),
+                "B" => (DragHandle.OverallWidth, delta, 0),
+                "C" => (DragHandle.TopSectionBottomRightRadius, -delta, -delta),
+                "D" => (DragHandle.TopHeight, 0, delta),
+                "E" => (DragHandle.Intersection, delta, delta),
+                "F" => (DragHandle.SideWidth, delta, 0),
+                "G" => (DragHandle.BottomRightRadius, -delta, -delta),
+                "H" => (DragHandle.OverallHeight, 0, delta),
+                _ => (DragHandle.None, 0, 0)
+            };
+
+            if (handle == DragHandle.None || !BeginChangeNotification(handle))
+            {
+                return;
+            }
+
+            Drag(handle, dx, dy);
+            EndChangeNotification();
+        }
+
+        /// <summary>Applies one drag step towards <paramref name="location"/>.</summary>
+        internal void ContinueHandleDrag(Point location)
+        {
+            if (_activeHandle == DragHandle.None)
+            {
+                Cursor = CursorFor(HitTest(location));
+                return;
+            }
+
+            // Keep the drag cursor while the button is down, even if the pointer leaves the badge.
+            Cursor = CursorFor(_activeHandle);
+
+            int dx = location.X - _lastMouse.X;
+            int dy = location.Y - _lastMouse.Y;
+
+            _lastMouse = location;
+
+            Drag(_activeHandle, dx, dy);
+        }
+
+        /// <summary>Releases the grabbed handle, if any, and reports the change it made.</summary>
+        internal void EndHandleDrag()
+        {
+            _activeHandle = DragHandle.None;
+            Capture = false;
+            EndChangeNotification();
+        }
+
+        // =========================================================
+        // COMPONENT CHANGE SERVICE
+        //
+        // A design surface only serialises a property if it hears about the
+        // change, and only offers undo for it if it was told the old value
+        // first. Both handles and the Properties window go through the same
+        // descriptors, so the form ends up with the shape the user dragged.
+        // =========================================================
+
+        /// <summary>
+        /// The component designer notifications are reported against. Null —
+        /// the usual case — means this control itself, which is a sited
+        /// component on the design surface. A composite host sets this to
+        /// itself so a drag on the inner surface announces the host's
+        /// forwarded properties to the change service instead: the surface is
+        /// built in code and is no component of the consuming form, so only
+        /// the host's properties can be serialised.
+        /// </summary>
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        internal IComponent? ChangeTarget { get; set; }
+
+        /// <summary>
+        /// The component notifications are reported for: this control when it
+        /// is sited (its own design surface, or dropped on a form), otherwise
+        /// <see cref="ChangeTarget"/> — the composite host it lives inside.
+        /// </summary>
+        private IComponent NotifyTarget => Site is not null ? this : ChangeTarget ?? this;
+
+        private IComponentChangeService? ChangeService =>
+            NotifyTarget.Site?.GetService(typeof(IComponentChangeService)) as IComponentChangeService;
+
+        /// <summary>The properties a drag of <paramref name="handle"/> changes.</summary>
+        private PropertyDescriptor[] ChangedProperties(DragHandle handle)
+        {
+            string[] names = handle switch
+            {
+                DragHandle.OverallWidth => new[] { nameof(Width) },
+                DragHandle.OverallHeight => new[] { nameof(Height) },
+                DragHandle.TopHeight => new[] { nameof(TopHeight) },
+                DragHandle.SideWidth => new[] { nameof(SideWidth) },
+                DragHandle.Intersection => new[] { nameof(SideWidth), nameof(TopHeight) },
+                DragHandle.TopRightRadius => new[] { nameof(TopRightRadius) },
+                DragHandle.TopSectionBottomRightRadius => new[] { nameof(TopSectionBottomRightRadius) },
+                DragHandle.InsideRadius => new[] { nameof(InsideRadius) },
+                DragHandle.BottomRightRadius => new[] { nameof(BottomRightRadius) },
+                _ => Array.Empty<string>()
+            };
+
+            if (names.Length == 0)
+            {
+                return Array.Empty<PropertyDescriptor>();
+            }
+
+            // The descriptors come from the notified component, so a host's
+            // forwarded properties are what the designer serialises.
+            PropertyDescriptorCollection all = TypeDescriptor.GetProperties(NotifyTarget);
+            var found = new List<PropertyDescriptor>(names.Length);
+
+            foreach (string name in names)
+            {
+                if (all[name] is { } property)
+                {
+                    found.Add(property);
+                }
+            }
+
+            return found.ToArray();
+        }
+
+        /// <summary>
+        /// Opens one change for every property the handle moves. Returns false
+        /// when the change service refuses the change — a cancelled checkout —
+        /// so the drag never starts instead of moving a control it cannot save.
+        /// </summary>
+        private bool BeginChangeNotification(DragHandle handle)
+        {
+            _pendingChanges.Clear();
+
+            if (ChangeService is not { } service)
+            {
+                return true;
+            }
+
+            try
+            {
+                foreach (PropertyDescriptor property in ChangedProperties(handle))
+                {
+                    service.OnComponentChanging(NotifyTarget, property);
+                    _pendingChanges.Add((property, property.GetValue(NotifyTarget)));
+                }
+            }
+            catch (CheckoutException)
+            {
+                _pendingChanges.Clear();
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>Closes the changes a drag opened, with the values it ended on.</summary>
+        private void EndChangeNotification()
+        {
+            if (_pendingChanges.Count == 0)
+            {
+                return;
+            }
+
+            IComponentChangeService? service = ChangeService;
+
+            foreach ((PropertyDescriptor property, object? oldValue) in _pendingChanges)
+            {
+                service?.OnComponentChanged(NotifyTarget, property, oldValue, property.GetValue(NotifyTarget));
+            }
+
+            _pendingChanges.Clear();
+        }
+
+        /// <summary>
+        /// Whether a press at <paramref name="location"/> would start a drag,
+        /// used by the gallery to decide if it should take the gesture.
+        /// </summary>
+        internal bool HasHandleAt(Point location) =>
+            BadgesVisible && HitTest(location) != DragHandle.None;
 
         /// <summary>
         /// Applies one drag step. Sizes are moved by the delta rather than set from the pointer, so
@@ -1468,6 +1826,22 @@ namespace WizardControl.Controls
         {
             base.OnResize(e);
             UpdateShapeRegion();
+        }
+
+        /// <summary>
+        /// A drag that loses capture — an Alt-Tab, the host taking over — still
+        /// has to close the change it opened, or the designer is left holding
+        /// an unfinished one.
+        /// </summary>
+        protected override void OnMouseCaptureChanged(EventArgs e)
+        {
+            base.OnMouseCaptureChanged(e);
+
+            if (!Capture && _activeHandle != DragHandle.None)
+            {
+                _activeHandle = DragHandle.None;
+                EndChangeNotification();
+            }
         }
 
         protected override void Dispose(bool disposing)

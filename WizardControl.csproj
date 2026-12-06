@@ -20,7 +20,7 @@
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackageId>WizardControls.WinForms</PackageId>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Title>Wizard Controls for WinForms</Title>
     <Authors>Dwain Snickles</Authors>
     <Description>Dark-themed Windows Forms control pack: the L-shaped ImageBox surface with lettered drag handles, generated colour art, source-image filters, and the gallery host plus editor panels that drive them.</Description>
@@ -39,17 +39,11 @@
     <None Include="LICENSE" Pack="true" PackagePath="\" />
   </ItemGroup>
 
-  <!-- WizardControlsHost builds its own layout in code now, so the old
-       designer pair is kept on disk for reference but out of the build: its
-       generated code referenced editor panels (imageBoxEditor1,
-       imageBoxImageEditor1) that no longer exist. -->
-  <ItemGroup>
-    <Compile Remove="Controls\WizardControlsHost.Designer.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Remove="Controls\WizardControlsHost.resx" />
-  </ItemGroup>
+  <!-- WizardControlsHost is a designer-built composite: its children live in
+       Controls\WizardControlsHost.Designer.cs and are implementation detail
+       to consumers (they are created by the control's own constructor, so the
+       consumer's serializer never sees them). On the host's OWN design surface
+       they are real components, so the whole stack can be edited visually. -->
 
   <!-- The WinForms template's empty Form1 is not part of the library (the
        demo entry point is Program.cs -> ImageBoxDesignForm). Keeping it on

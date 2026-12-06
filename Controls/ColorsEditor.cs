@@ -14,11 +14,13 @@ namespace WizardControl.Controls
     /// serialize back through the PropertyGrid.
     /// </summary>
     /// <remarks>
-    /// One panel of the <see cref="ImageBoxEditorHost"/> stack, so it is hidden
-    /// from the toolbox: drop a <see cref="WizardControlsHost"/> and this panel
-    /// arrives with it, or create one in code and set <see cref="TargetImageBox"/>.
+    /// It is in the toolbox: drop it on a form that holds an
+    /// <see cref="ImageBox"/>, or inside one, and it binds to the first
+    /// <see cref="ImageBoxSurface"/> it finds; set <see cref="TargetImageBox"/>
+    /// to point it at a specific surface instead. The panel edits the control's
+    /// own design-time properties, so the Properties window does the same job.
     /// </remarks>
-    [ToolboxItem(false)]
+    [ToolboxItem(true)]
     public class ColorsEditor : UserControl
     {
         internal static readonly Color Back = Color.FromArgb(15, 23, 42);
@@ -155,37 +157,61 @@ namespace WizardControl.Controls
 
         private void BuildLayout()
         {
-            var root = new TableLayoutPanel
+            // Two columns instead of one stack: this panel sits under the L,
+            // so its height is the scarce dimension. Palette and generation
+            // on the left, filters and zoom/pan on the right.
+            var left = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 ColumnCount = 1,
-                RowCount = 10,
+                RowCount = 5,
+                BackColor = Back,
+                Margin = new Padding(0, 0, 4, 0)
+            };
+            left.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            left.RowStyles.Add(new RowStyle(SizeType.Absolute, ToolbarHeight));
+            left.RowStyles.Add(new RowStyle(SizeType.Absolute, BlockGap));
+            left.RowStyles.Add(new RowStyle(SizeType.Absolute, GenerationRowHeight));
+            left.RowStyles.Add(new RowStyle(SizeType.Absolute, BlockGap));
+            left.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+            left.Controls.Add(BuildToolbar(), 0, 0);
+            left.Controls.Add(BuildGenerationRow(), 0, 2);
+            left.Controls.Add(BuildColorBlock(), 0, 4);
+
+            var right = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 5,
+                BackColor = Back,
+                Margin = new Padding(4, 0, 0, 0)
+            };
+            right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            right.RowStyles.Add(new RowStyle(SizeType.Absolute, FilterBlockHeight));
+            right.RowStyles.Add(new RowStyle(SizeType.Absolute, BlockGap));
+            right.RowStyles.Add(new RowStyle(SizeType.Absolute, ViewBlockHeight));
+            right.RowStyles.Add(new RowStyle(SizeType.Absolute, BlockGap));
+            right.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+            right.Controls.Add(BuildFilterBlock(), 0, 0);
+            right.Controls.Add(BuildViewBlock(), 0, 2);
+
+            var root = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
                 BackColor = Back,
                 Padding = new Padding(6),
                 Margin = new Padding(0)
             };
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-
-            // Fixed row heights with a thin row between the blocks: the verbs,
-            // the generation row, the five colour rows, the filters and
-            // zoom/pan all still fit inside 629 x 375 - the spare height at
-            // the bottom goes into that breathing space instead of a scrollbar.
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, ToolbarHeight));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, BlockGap));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, GenerationRowHeight));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, BlockGap));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, ColorBlockHeight));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, BlockGap));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, FilterBlockHeight));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, BlockGap));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, ViewBlockHeight));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
-            root.Controls.Add(BuildToolbar(), 0, 0);
-            root.Controls.Add(BuildGenerationRow(), 0, 2);
-            root.Controls.Add(BuildColorBlock(), 0, 4);
-            root.Controls.Add(BuildFilterBlock(), 0, 6);
-            root.Controls.Add(BuildViewBlock(), 0, 8);
+            root.Controls.Add(left, 0, 0);
+            root.Controls.Add(right, 1, 0);
 
             Controls.Add(root);
         }
@@ -754,10 +780,12 @@ namespace WizardControl.Controls
     /// filtered copy, so moving a slider back to 0 restores the original.
     /// </summary>
     /// <remarks>
-    /// One panel of the <see cref="ImageBoxEditorHost"/> stack, so it is hidden
-    /// from the toolbox and arrives with a <see cref="WizardControlsHost"/>.
+    /// It is in the toolbox: drop it on a form that holds an
+    /// <see cref="ImageBox"/>, or inside one, and it binds to the first
+    /// <see cref="ImageBoxSurface"/> it finds; set <see cref="TargetImageBox"/>
+    /// to point it at a specific surface instead.
     /// </remarks>
-    [ToolboxItem(false)]
+    [ToolboxItem(true)]
     public class ImageBoxImageEditor : UserControl
     {
         private ImageBoxSurface? _box;
@@ -1119,9 +1147,10 @@ namespace WizardControl.Controls
     /// Color, and the loaded-picture panel (<see cref="ImageBoxImageEditor"/>)
     /// for Image.
     ///
-    /// It is an ordinary <see cref="UserControl"/>, but it is hidden from the
-    /// toolbox: <see cref="WizardControlsHost"/> is the control to drop, and it
-    /// creates this stack and both of its panels itself. The radios and
+    /// It is an ordinary <see cref="UserControl"/>, and it is hidden from the
+    /// toolbox: <see cref="ImageBox"/> no longer lays out radios or panels, and
+    /// the two editors are dropped separately when a host for the radios is
+    /// wanted. The same radios and
     /// <see cref="ImageBoxSurface.Content"/> track each other in both directions, so
     /// loading a picture anywhere flips them to Image by itself.
     /// </summary>

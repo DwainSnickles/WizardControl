@@ -96,8 +96,13 @@ namespace WizardControl.Controls
             Controls.Add(buttons);
         }
 
-        /// <summary>Writes the edited shape back to the designed control.</summary>
-        public void ApplyTo(ImageBoxSurface target, IComponentChangeService? changes)
+        /// <summary>
+        /// Writes the edited shape back to the designed component. The target
+        /// is the component the designer is editing — the surface itself, or a
+        /// composite host whose forwarded properties carry the same names — so
+        /// the change notifications land on the component the form serialises.
+        /// </summary>
+        public void ApplyTo(IComponent target, IComponentChangeService? changes)
         {
             Set(target, changes, nameof(ImageBoxSurface.TopHeight), _preview.TopHeight);
             Set(target, changes, nameof(ImageBoxSurface.SideWidth), _preview.SideWidth);
@@ -113,7 +118,7 @@ namespace WizardControl.Controls
         /// needs to record an undo step and mark the form modified.
         /// </summary>
         private static void Set(
-            ImageBoxSurface target,
+            IComponent target,
             IComponentChangeService? changes,
             string name,
             int value)

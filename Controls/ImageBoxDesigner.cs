@@ -1,79 +1,204 @@
 using System;
 using System.ComponentModel;
 using System.ComponentModel.Design;
+using System.Drawing;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
+using System.Windows.Forms.Design.Behavior;
 
 namespace WizardControl.Controls
 {
     /// <summary>
-    /// Design-time support for <see cref="ImageBoxSurface"/>. The control already paints
-    /// its lettered handles on the design surface, but the Visual Studio design
-    /// surface takes every mouse press for selecting and moving the component, so
-    /// the handles can never be dragged there directly (that needs an adorner
-    /// overlay). Instead this designer adds an "Edit Shape…" verb that opens
-    /// <see cref="ShapeEditorDialog"/>: a live copy of the control where the same
-    /// drag code runs, written back to the component through the change service
-    /// so the designer can undo it and serialize it into the form.
+    /// Design-time support for a control opened as its own document. The
+    /// gallery types are <see cref="ImageBoxSurface"/>s (<see cref="ImageBox"/>
+    /// is one), so this is the design view of the L itself, handles and all.
+    ///
+    /// It is a <see cref="DocumentDesigner"/> because that is what a root
+    /// designer has to be: it builds the design view whose content is selected
+    /// and moved with the mouse. It must not be used for a control dropped on
+    /// a form — a document designer installs the root services, and a second
+    /// one on the same surface fails to create the component. A dropped
+    /// gallery therefore gets <see cref="ImageBoxChildDesigner"/>, and a
+    /// <see cref="WizardControlsHost"/> gets
+    /// <see cref="WizardControlsHostDesigner"/>; the verbs and helpers below
+    /// are shared by all three.
+    ///
+    /// Every lettered handle also has a verb, so the shape can be moved from
+    /// the designer's menu — one click, one step — and "Edit Shape…" opens
+    /// <see cref="ShapeEditorDialog"/>, a live copy of the control where the
+    /// drag code runs. Both write through the change service, so they undo and
+    /// serialize exactly like a drag.
     /// </summary>
-    internal sealed class ImageBoxDesigner : ControlDesigner
+    public sealed class ImageBoxDesigner : DocumentDesigner
     {
+        /// <summary>
+        /// The lettered handles, what each one moves and the step its verb
+        /// takes. Each step matches the direction a drag of that handle goes.
+        /// </summary>
+        private static readonly (string Label, string Name, int Step)[] HandleSteps =
+        {
+            ("A", "top-right radius", 4),
+            ("B", "width", 8),
+            ("C", "top lower radius", 4),
+            ("D", "top height", 8),
+            ("E", "notch", 8),
+            ("F", "side width", 8),
+            ("G", "bottom radius", 4),
+            ("H", "height", 8)
+        };
+
         private DesignerVerbCollection? _verbs;
 
-        protected override bool GetHitTest(Point point)
+        private Adorner? _glyphAdorner;
+
+        /// <summary>
+        /// Puts the badges on the design surface's adorner window. That window
+        /// is the one place the mouse is always delivered, whether or not the
+        /// host forwards messages to this control, so the handles drag and show
+        /// their cursors there.
+        /// </summary>
+        public override void Initialize(IComponent component)
         {
-            ImageBoxSurface? box = SurfaceOf(Component);
+            base.Initialize(component);
 
-            if (box is not null)
+            _glyphAdorner = DesignerHandleGlyphs.Attach(
+                GetService(typeof(BehaviorService)) as BehaviorService,
+                SurfaceOf(component));
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
             {
-                Point clientPoint = box.PointToClient(point);
+                DesignerHandleGlyphs.Detach(
+                    GetService(typeof(BehaviorService)) as BehaviorService,
+                    _glyphAdorner);
 
-                if (box.IsDesignHandleAt(clientPoint))
-                    return true;
+                _glyphAdorner = null;
             }
 
-            return base.GetHitTest(point);
+            base.Dispose(disposing);
+        }
+
+        protected override bool GetHitTest(Point point) =>
+            IsHandleHit(Component, point) || base.GetHitTest(point);
+
+        public override DesignerVerbCollection Verbs =>
+            _verbs ??= CreateVerbs(Component, SurfaceOf(Component));
+
+        /// <summary>
+        /// The verbs every designer of a gallery offers: one per lettered
+        /// handle, then the shape editor.
+        /// </summary>
+        internal static DesignerVerbCollection CreateVerbs(
+            IComponent? component,
+            ImageBoxSurface? box,
+            Action<string, int>? verb = null)
+        {
+            var verbs = new DesignerVerbCollection();
+
+            foreach ((string label, string name, int step) in HandleSteps)
+            {
+                verbs.Add(new DesignerVerb(
+                    $"{label}: {name} +{step}",
+                    (_, _) =>
+                    {
+                        if (verb is not null)
+                            verb(label, step);
+                        else
+                            box?.NudgeHandle(label, step);
+                    }));
+            }
+
+            verbs.Add(new DesignerVerb("Edit Shape…", (_, _) => EditShape(box, component)));
+            return verbs;
         }
 
         /// <summary>
-        /// The surface a designer hit-test or verb acts on: the child surface
-        /// when the dropped component is the gallery <see cref="ImageBox"/>, or
-        /// the component itself when it is a bare surface.
+        /// The surface a designer acts on: the component itself when it is an
+        /// <see cref="ImageBoxSurface"/>, otherwise the first
+        /// <see cref="ImageBox"/> found beneath the component's control.
         /// </summary>
-        private static ImageBoxSurface? SurfaceOf(IComponent? component) =>
-            component switch
-            {
-                ImageBox gallery => gallery.Surface,
-                ImageBoxSurface surface => surface,
-                _ => null
-            };
+        internal static ImageBoxSurface? SurfaceOf(IComponent? component) =>
+            component as ImageBoxSurface
+            ?? (component as Control is { } control ? FindSurface(control) : null);
 
-        public override DesignerVerbCollection Verbs
+        /// <summary>The first gallery found in <paramref name="root"/>'s children.</summary>
+        internal static ImageBoxSurface? FindSurface(Control? root)
         {
-            get
+            if (root is null)
             {
-                _verbs ??= new DesignerVerbCollection
-                {
-                    new DesignerVerb("Edit Shape…", OnEditShape)
-                };
-
-                return _verbs;
+                return null;
             }
+
+            foreach (Control child in root.Controls)
+            {
+                if (child is ImageBoxSurface surface)
+                {
+                    return surface;
+                }
+
+                if (FindSurface(child) is { } nested)
+                {
+                    return nested;
+                }
+            }
+
+            return null;
         }
 
-        private void OnEditShape(object? sender, EventArgs e)
+        /// <summary>
+        /// Whether <paramref name="point"/> is part of the surface the control
+        /// should handle itself. That is the whole painted L, not only the
+        /// badges: the design host forwards a mouse move only where this says
+        /// yes, so a drag would stop as soon as the pointer left the badge. The
+        /// design host documents screen coordinates; a host that hands the
+        /// point through in client space is handled too.
+        /// </summary>
+        internal static bool IsHandleHit(IComponent? component, Point point) =>
+            SurfaceOf(component) is { } box && IsHandleHit(box, point);
+
+        /// <summary>
+        /// Whether <paramref name="point"/> is live for the surface: a handle,
+        /// the painted L, or anywhere at all while a drag is running.
+        /// </summary>
+        internal static bool IsHandleHit(ImageBoxSurface box, Point point)
         {
-            if (SurfaceOf(Component) is not { } box)
+            if (box.IsDragging)
+            {
+                return true;
+            }
+
+            Point client = box.PointToClient(point);
+
+            if (!box.ClientRectangle.Contains(client) && box.ClientRectangle.Contains(point))
+            {
+                client = point;
+            }
+
+            return box.IsDesignHandleAt(client) || box.ContainsShapePoint(client);
+        }
+
+        /// <summary>Opens the shape editor for the surface.</summary>
+        internal static void EditShape(IComponent? component) => EditShape(SurfaceOf(component), component);
+
+        private static void EditShape(ImageBoxSurface? box, IComponent? component)
+        {
+            if (box is null)
+            {
                 return;
+            }
 
             using var editor = new ShapeEditorDialog(box);
 
             if (editor.ShowDialog() != DialogResult.OK)
+            {
                 return;
+            }
 
             editor.ApplyTo(
-                box,
-                GetService(typeof(IComponentChangeService)) as IComponentChangeService);
+                component ?? box!,
+                component?.Site?.GetService(typeof(IComponentChangeService)) as IComponentChangeService);
         }
     }
 }
