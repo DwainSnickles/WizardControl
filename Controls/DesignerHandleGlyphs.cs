@@ -46,11 +46,6 @@ namespace WizardControl.Controls
         {
             get
             {
-                if (!_surface.ShowsBadges)
-                {
-                    return Rectangle.Empty;
-                }
-
                 try
                 {
                     Point origin = _behavior.ControlToAdornerWindow(_surface);
@@ -86,9 +81,39 @@ namespace WizardControl.Controls
         public override Cursor? GetHitTest(Point p) =>
             Bounds.Contains(p) ? _surface.HandleCursor(Label) : null;
 
+        /// <summary>
+        /// Draws the badge on the adorner layer. The control paints its own
+        /// badges too, but the adorner copy is what stays visible and grabbable
+        /// on every design surface — this is the same trick the original
+        /// working designer used.
+        /// </summary>
         public override void Paint(PaintEventArgs pe)
         {
-            // The badges are painted by the control.
+            Rectangle hit = Bounds;
+            if (hit.IsEmpty)
+            {
+                return;
+            }
+
+            // 9x9 badge centred on the 16x16 hit rect.
+            var box = new Rectangle(
+                hit.X + (hit.Width - 9) / 2,
+                hit.Y + (hit.Height - 9) / 2,
+                9,
+                9);
+
+            using var fill = new SolidBrush(Color.FromArgb(215, 16, 20, 28));
+            using var border = new Pen(Color.FromArgb(235, 120, 190, 255));
+            using var text = new SolidBrush(Color.FromArgb(240, 226, 240, 255));
+            using var format = new StringFormat
+            {
+                Alignment = StringAlignment.Center,
+                LineAlignment = StringAlignment.Center
+            };
+
+            pe.Graphics.FillRectangle(fill, box);
+            pe.Graphics.DrawRectangle(border, box);
+            pe.Graphics.DrawString(Label, ImageBoxSurface.LabelFont, text, box, format);
         }
     }
 
@@ -100,6 +125,7 @@ namespace WizardControl.Controls
     {
         private readonly ImageBoxSurface _surface;
         private readonly BehaviorService _behavior;
+        private bool _captured;
 
         public HandleGlyphBehavior(ImageBoxSurface surface, BehaviorService behavior)
         {
@@ -118,7 +144,18 @@ namespace WizardControl.Controls
                 return false;
             }
 
-            return _surface.TryBeginHandleDrag(glyph.Label, ToClient(mouseLoc));
+            if (!_surface.TryBeginHandleDrag(glyph.Label, ToClient(mouseLoc)))
+            {
+                return false;
+            }
+
+            // Take the mouse for the whole gesture: without capture the
+            // adorner window only sends moves while the pointer is over this
+            // glyph, so the drag would die a few pixels in. This is what the
+            // original working designer did.
+            _behavior.PushCaptureBehavior(this);
+            _captured = true;
+            return true;
         }
 
         public override bool OnMouseMove(Glyph? g, MouseButtons button, Point mouseLoc)
@@ -132,7 +169,7 @@ namespace WizardControl.Controls
             // somewhere the surface did not report; close the drag here.
             if ((button & MouseButtons.Left) == 0)
             {
-                _surface.EndHandleDrag();
+                Release();
                 return true;
             }
 
@@ -142,15 +179,25 @@ namespace WizardControl.Controls
 
         public override bool OnMouseUp(Glyph? g, MouseButtons button)
         {
-            if (!_surface.IsDragging)
+            if (!_surface.IsDragging && !_captured)
             {
                 return false;
             }
 
-            _surface.EndHandleDrag();
+            Release();
             return true;
         }
 
+        private void Release()
+        {
+            _surface.EndHandleDrag();
+
+            if (_captured)
+            {
+                _behavior.PopBehavior(this);
+                _captured = false;
+            }
+        }
     }
 
     /// <summary>

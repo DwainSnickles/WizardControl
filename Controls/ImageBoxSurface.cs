@@ -42,7 +42,7 @@ namespace WizardControl.Controls
         private const int MaximumRadius = 160;
         private const float Diagonal = 0.7071F;
 
-        private static readonly Font LabelFont = new("Segoe UI", 6.75F, FontStyle.Bold);
+        internal static readonly Font LabelFont = new("Segoe UI", 6.75F, FontStyle.Bold);
 
         private int _topHeight = 110;
         private int _sideWidth = 150;
