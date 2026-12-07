@@ -11,11 +11,10 @@ source-image filters.
 
 Targets `net10.0-windows` (Windows Forms).
 
-![ImageBox as it drops on a form: the L-shaped surface with its lettered drag handles.](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-host.png)
+![The Image Background Designer page: the image editor panel beside an L-shaped ImageBox carrying a loaded picture.](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-host.png)
 
-![The surface on its own: an L-shaped area filled with generated colour art, outlined by a thin border with handles A to H](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-imagebox.png)
+![The Color Art Designer page: palette, colour weights and filters beside an L-shaped ImageBox filled with generated colour art.](https://raw.githubusercontent.com/DwainSnickles/WizardControl/main/docs/wizardcontrol-imagebox.png)
 
-Both pictures are rendered straight from the controls by `DrawToBitmap` — no mockups.
 
 ## Install
 
